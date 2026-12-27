@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GlucoSense-AI — Detailed Design Document (DDD)</title>
+  <!-- Mermaid.js for Vector Diagram Rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: 'default',
+        securityLevel: 'loose',
+        flowchart: { curve: 'basis', htmlLabels: true },
+        themeVariables: {
+          primaryColor: '#e0e7ff',
+          primaryTextColor: '#1e1b4b',
+          primaryBorderColor: '#6366f1',
+          lineColor: '#4f46e5',
+          secondaryColor: '#fef3c7',
+          tertiaryColor: '#f1f5f9'
+        }
+      });
+    });
+  </script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --primary-dark: #172554;
+      --accent: #0284c7;
+      --text-main: #1f2937;
+      --text-muted: #4b5563;
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --border: #e2e8f0;
+      --code-bg: #0f172a;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    /* Sticky Action Bar */
+    .top-action-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background-color: #f1f5f9;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background-color: #e2e8f0;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1060px;
+      margin: 28px auto 60px auto;
+      padding: 0 24px;
+    }
+
+    /* Document Header Card */
+    .doc-header-card {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #0369a1 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 40px;
+      margin-bottom: 32px;
+      box-shadow: 0 10px 25px rgba(30, 58, 138, 0.15);
+    }
+
+    .badge-sub {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .doc-title {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    .doc-subtitle {
+      font-size: 16px;
+      opacity: 0.9;
+      max-width: 850px;
+      margin-bottom: 24px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      background: rgba(0, 0, 0, 0.15);
+      padding: 16px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .meta-item strong {
+      display: block;
+      color: #93c5fd;
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    /* Section Styling */
+    section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 32px;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      padding-bottom: 12px;
+      border-bottom: 2px solid #e2e8f0;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h3 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--primary);
+      margin: 24px 0 12px 0;
+    }
+
+    p {
+      margin-bottom: 14px;
+      color: var(--text-main);
+    }
+
+    ul, ol {
+      margin-left: 24px;
+      margin-bottom: 16px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 16px 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+      border-left: 4px solid;
+    }
+
+    .callout-warning {
+      background-color: #fffbeb;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .callout-info {
+      background-color: #eff6ff;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Diagram Containers */
+    .diagram-card {
+      background: #fafbfc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      margin: 20px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    .diagram-caption {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 14px;
+      text-align: left;
+      font-style: italic;
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+
+    th {
+      background-color: #f1f5f9;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    /* Mathematical Formula Box */
+    .formula-box {
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 14px 20px;
+      margin: 14px 0;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 16px;
+      color: #0f172a;
+      border-left: 3px solid var(--primary);
+    }
+
+    /* Code Blocks */
+    pre {
+      background: var(--code-bg);
+      color: #f8fafc;
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 16px 0;
+    }
+
+    code {
+      font-family: "Consolas", "Courier New", monospace;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+
+    /* Print Specific Styles */
+    @media print {
+      body {
+        background-color: #ffffff;
+        font-size: 12pt;
+      }
+      .top-action-bar {
+        display: none !important;
+      }
+      .container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+      section {
+        border: none;
+        box-shadow: none;
+        padding: 16px 0;
+        margin-bottom: 24px;
+      }
+      .doc-header-card {
+        background: #1e3a8a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        color: #ffffff;
+        border-radius: 0;
+      }
+      .diagram-card {
+        page-break-inside: avoid;
+        break-inside: avoid;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+      }
+      table {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .callout {
+        page-break-inside: avoid;
+        break-inside: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Top Action Bar for Immediate Download & Printing -->
+  <div class="top-action-bar">
+    <div class="brand-title">
+      <span>🩺</span> GlucoSense-AI — Detailed Design Document
+    </div>
+    <div class="action-buttons">
+      <button class="btn btn-primary" onclick="window.print()">
+        🖨️ Print / Save as PDF
+      </button>
+      <a class="btn btn-secondary" href="GlucoSense_AI_Detailed_Design_Document.docx" download>
+        📄 Download Word (.docx)
+      </a>
+      <a class="btn btn-secondary" href="DETAILED_DESIGN_DOCUMENT.md" download>
+        📝 Download Markdown (.md)
+      </a>
+    </div>
+  </div>
+
+  <div class="container">
+    
+    <!-- Header Card -->
+    <div class="doc-header-card">
+      <div class="badge-sub">Academic Engineering Assignment Specification</div>
+      <h1 class="doc-title">Detailed Design Document (DDD) — Module Specification</h1>
+      <p class="doc-subtitle">
+        Comprehensive Architectural Specification, Process Flowcharts, Unified Modeling Language (UML) Diagrams, 
+        and Multi-Level Data Flow Diagrams (DFD) for the GlucoSense-AI Clinical Decision-Support System.
+      </p>
+      
+      <div class="meta-grid">
+        <div class="meta-item">
+          <strong>Document ID</strong>
+          DDD-GLUCO-AI-2026-V2
+        </div>
+        <div class="meta-item">
+          <strong>Academic Course</strong>
+          Software Architecture & Applied Machine Learning
+        </div>
+        <div class="meta-item">
+          <strong>Framework & Stack</strong>
+          Python 3.13 / Scikit-Learn / Streamlit / SHAP / Fairlearn
+        </div>
+        <div class="meta-item">
+          <strong>Document Status</strong>
+          Approved for Implementation & Formal Audit (v2.0)
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Executive Summary -->
+    <section id="executive-summary">
+      <h2>1. Executive Summary & Architectural Overview</h2>
+      
+      <div class="callout callout-warning">
+        <div class="callout-title">⚠️ Non-SaMD Clinical Safety Boundary Notice</div>
+        <p>
+          GlucoSense-AI is explicitly architected as an <strong>educational clinical decision-support aid</strong> and not as 
+          Software as a Medical Device (Non-SaMD) or clinical diagnostic tool. Predictions and lifestyle suggestions must never 
+          substitute for direct medical consultation, laboratory fasting plasma glucose testing, or professional clinician judgment.
+        </p>
+      </div>
+
+      <p>
+        <strong>GlucoSense-AI</strong> addresses the critical challenge of deploying machine learning into clinical workflows by 
+        operationalizing <strong>Trustworthy AI</strong> principles on the benchmark Pima Indians Diabetes dataset:
+      </p>
+      <ul>
+        <li><strong>Leakage-Free Feature Transformation:</strong> Imputation of physiological zeros and feature standardization are strictly encapsulated inside Scikit-Learn pipelines to ensure test/validation isolation.</li>
+        <li><strong>Empirical Probability Calibration:</strong> Utilizes Platt Sigmoid Scaling to ensure predicted probabilities accurately reflect observed clinical event frequencies.</li>
+        <li><strong>Uncertainty Guardrails:</strong> Flags borderline predictions near the decision boundary (0.40–0.60) and alerts clinicians to physiologically implausible or out-of-distribution inputs.</li>
+        <li><strong>Explainability-First Architecture:</strong> Model-agnostic SHAP local waterfall attribution plots and global summary beeswarm charts communicate feature influence transparently.</li>
+        <li><strong>Algorithmic Fairness Audits:</strong> Evaluates Demographic Parity and Equalized Opportunity across intersecting age and BMI cohorts using <code>Fairlearn</code>.</li>
+      </ul>
+
+      <h3>1.1 Subsystem Module Deconstruction (M1–M8)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Module ID</th>
+            <th>Module Name</th>
+            <th>Source Location</th>
+            <th>Primary Engineering Responsibility</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>M1</strong></td>
+            <td>Preprocessing & Pipeline</td>
+            <td><code>src/preprocess.py</code></td>
+            <td>Zero-to-NaN sanitization, median imputation, and standard scaling encapsulated in a leakage-free Scikit-Learn Pipeline.</td>
+          </tr>
+          <tr>
+            <td><strong>M2</strong></td>
+            <td>CV Model Benchmarking</td>
+            <td><code>src/train.py</code></td>
+            <td>Executes 5-fold stratified cross-validation across 6 candidate classifier families, ranking by ROC-AUC and F1 score.</td>
+          </tr>
+          <tr>
+            <td><strong>M3</strong></td>
+            <td>Calibration & Evaluation</td>
+            <td><code>src/calibrate.py</code>, <code>src/evaluate.py</code></td>
+            <td>Fits <code>CalibratedClassifierCV(method='sigmoid')</code> on out-of-fold predictions; calculates Brier scores and reliability curves.</td>
+          </tr>
+          <tr>
+            <td><strong>M4</strong></td>
+            <td>Uncertainty Guardrails</td>
+            <td><code>src/uncertainty.py</code></td>
+            <td>Epistemic uncertainty engine assessing boundary proximity (0.40–0.60) and clinical plausibility ranges.</td>
+          </tr>
+          <tr>
+            <td><strong>M5</strong></td>
+            <td>Explainability Engine</td>
+            <td><code>src/explain.py</code></td>
+            <td>Instantiates SHAP explainers using a 100-sample training background; generates local patient waterfall plots.</td>
+          </tr>
+          <tr>
+            <td><strong>M6</strong></td>
+            <td>Fairness & Parity Auditor</td>
+            <td><code>src/fairness.py</code></td>
+            <td>Evaluates Demographic Parity, TPR (Recall), and FPR across Age and BMI cohorts using <code>Fairlearn.MetricFrame</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>M7</strong></td>
+            <td>Clinical Advisory Engine</td>
+            <td><code>src/advice.py</code></td>
+            <td>Rule-based vitals classification and risk-stratified dietary/exercise recommendations with clinical disclaimers.</td>
+          </tr>
+          <tr>
+            <td><strong>M8</strong></td>
+            <td>Smart Health Dashboard</td>
+            <td><code>app/streamlit_app.py</code></td>
+            <td>Multi-tab Streamlit user interface coordinating model inference, uncertainty alerts, SHAP graphs, and audits.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 2. Process Flowcharts -->
+    <section id="flowcharts">
+      <h2>2. Process Flowcharts (System Workflows)</h2>
+
+      <h3>2.1 Flowchart 1: End-to-End Offline Training & Calibration Pipeline</h3>
+      <p>
+        The offline training workflow guarantees zero data leakage by embedding imputation and scaling within training folds, 
+        benchmarking 6 classifier families, and applying post-hoc Platt sigmoid calibration.
+      </p>
+      
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart TD
+    Start(["Start Offline Training (src/train.py)"]) --> LoadData["Load Raw Tabular Data: data/diabetes.csv (768 rows, 9 cols)"]
+    
+    LoadData --> StratSplit["Stratified Train/Test Split (80% Train: 614 rows / 20% Test: 154 rows)<br/>Preserves Outcome Ratio (34.9% positive), Seed=42"]
+    
+    StratSplit --> HoldOut["Quarantine Held-Out Test Set (models/test.csv)<br/>Protected from all hyperparameter tuning & training"]
+    StratSplit --> TrainSplit["Isolate Training Set (models/train.csv: 614 rows)"]
+    
+    TrainSplit --> DefineModels["Instantiate 6 Classifier Architectures:<br/>1. Logistic Regression (max_iter=1000)<br/>2. Decision Tree (max_depth=5)<br/>3. Random Forest (n=300, min_samples_leaf=3)<br/>4. SVM-RBF (probability=True)<br/>5. KNN (k=15)<br/>6. Gaussian Naive Bayes"]
+    
+    DefineModels --> KFoldSetup["Initialize 5-Fold Stratified K-Fold CV (shuffle=True, random_state=42)"]
+    
+    KFoldSetup --> CVLoop{"Iterate Model in Models"}
+    
+    CVLoop --> AssemblePipe["Construct sklearn Pipeline:<br/>1. zero_to_nan (Glucose, BP, Skin, Insulin, BMI)<br/>2. SimpleImputer (median strategy)<br/>3. StandardScaler()<br/>4. Estimator"]
+    
+    AssemblePipe --> RunCV["Execute cross_validate() across 5 Folds<br/>Compute: Accuracy, Precision, Recall, F1, ROC-AUC"]
+    
+    RunCV --> CollectMetrics["Compute Mean and Standard Deviation per Metric"]
+    CollectMetrics --> CVLoop
+    
+    CVLoop -- "All 6 Models Benchmarked" --> SelectBest["Rank Models by Mean ROC-AUC<br/>Select Top Model: Logistic Regression (Mean AUC ~0.843)"]
+    
+    SelectBest --> SaveCVResults["Persist Benchmark Report: reports/cv_results.csv"]
+    
+    SelectBest --> TrainBase["Fit Uncalibrated Pipeline on Full 614-row Training Set"]
+    SelectBest --> TrainCalibrated["Fit CalibratedClassifierCV (method='sigmoid', cv=5)<br/>Fitting Calibrator strictly on Out-of-Fold predictions"]
+    
+    TrainCalibrated --> UnquarantineTest["Unquarantine 154-row Test Set"]
+    TrainBase --> UnquarantineTest
+    
+    UnquarantineTest --> EvalBoth["Compute Metrics for Uncalibrated & Calibrated Models:<br/>Accuracy, Precision, Recall, F1, ROC-AUC, Brier Score, Confusion Matrix"]
+    
+    EvalBoth --> GenPlots["Generate Diagnostic Visualizations & Metrics:<br/>1. reports/reliability.png (Quantile Calibration Curves)<br/>2. reports/metrics.json"]
+    
+    GenPlots --> SerializeArtifacts["Persist Serialized Production Artifacts:<br/>- models/model.joblib<br/>- models/train.csv<br/>- models/test.csv"]
+    
+    SerializeArtifacts --> EndTrain(["Training Pipeline Completed Successfully"])
+        </pre>
+        <div class="diagram-caption">Figure 2.1: Flowchart representing the offline model benchmarking, leakage-free pipeline fitting, and sigmoid calibration workflow.</div>
+      </div>
+
+      <h3>2.2 Flowchart 2: Real-Time Patient Risk Inference & Guardrail Flow</h3>
+      <p>
+        The online decision-support workflow evaluates patient biomarkers in real-time, executing Scikit-Learn pipelined transformations, 
+        evaluating dual uncertainty criteria, generating additive local SHAP waterfall plots, and presenting rule-based vitals assessments.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart TD
+    UIStart(["User Launches Streamlit Dashboard"]) --> LoadCache["Load Cached Model Assets (@st.cache_resource):<br/>- models/model.joblib<br/>- models/train.csv<br/>- Background SHAP Explainer"]
+    
+    LoadCache --> DisplayDisclaimer["Render Regulatory Non-SaMD Clinical Disclaimer Banner"]
+    DisplayDisclaimer --> CaptureInputs["Capture Sidebar Patient Feature Inputs:<br/>Pregnancies, Glucose, BloodPressure, SkinThickness,<br/>Insulin, BMI, DiabetesPedigreeFunction, Age"]
+    
+    CaptureInputs --> AssembleDataFrame["Construct 1-row Pandas DataFrame X[FEATURES]"]
+    
+    AssembleDataFrame --> ModelPredict["Execute model.predict_proba(X) via Calibrated Pipeline:<br/>Step 1: Replace 0 with NaN in zero-sensitive columns<br/>Step 2: Median Impute missing values using train medians<br/>Step 3: Standardize features using train mean and variance<br/>Step 4: Logistic Regression Logit + Sigmoid Platt Scaling"]
+    
+    ModelPredict --> ExtractProb["Extract Calibrated Diabetes Risk Probability: p = proba[0, 1]"]
+    
+    ExtractProb --> AssessUncertainty["Call assess_uncertainty(p, row, low=0.40, high=0.60)"]
+    
+    AssessUncertainty --> CheckBoundary{"Is 0.40 <= p <= 0.60?"}
+    CheckBoundary -- Yes --> FlagBoundary["Append Reason: Risk is near decision boundary (40%-60%)"]
+    CheckBoundary -- No --> CheckPlausible
+    
+    FlagBoundary --> CheckPlausible{"Are all features within<br/>PLAUSIBLE clinical ranges?"}
+    CheckPlausible -- No --> FlagRange["Append Reason: Feature value outside training distribution"]
+    CheckPlausible -- Yes --> CalcConfidence["Compute Confidence Score: confidence = |p - 0.5| * 2"]
+    FlagRange --> CalcConfidence
+    
+    CalcConfidence --> UncertaintyBranch{"Is uncertain == True?"}
+    UncertaintyBranch -- Yes --> RenderWarning["Display Warning Alert with Specific Clinical Reasons<br/>Recommend Formal Physician Screening"]
+    UncertaintyBranch -- No --> RenderConfidence["Display High Confidence Risk Badge"]
+    
+    RenderWarning --> TriggerSHAP["Execute explain(explainer, X)"]
+    RenderConfidence --> TriggerSHAP
+    
+    TriggerSHAP --> ComputeLocalShap["Compute Local Additive Shapley Feature Attributions"]
+    ComputeLocalShap --> RenderWaterfall["Generate & Display Matplotlib SHAP Waterfall Plot<br/>(Red = Increases Risk, Blue = Lowers Risk)"]
+    
+    RenderWaterfall --> EvalAdvice["Execute assess(row) and suggestions(row, p)"]
+    EvalAdvice --> RenderTabs["Render Multi-Tab Views:<br/>- Tab 1: Risk Metric, Uncertainty Status & Waterfall Plot<br/>- Tab 2: Clinical Vitals Triage & Risk-Tailored Diet/Lifestyle<br/>- Tab 3: Fairlearn Subgroup Disparities (Age & BMI)<br/>- Tab 4: Reliability Curves, Brier Scores & CV Comparisons"]
+    
+    RenderTabs --> UIEnd(["Awaiting Next Clinician Parameter Modification"])
+        </pre>
+        <div class="diagram-caption">Figure 2.2: Flowchart representing the real-time inference, boundary/OOD guardrailing, and SHAP explanation pipeline.</div>
+      </div>
+
+      <h3>2.3 Flowchart 3: Subgroup Algorithmic Fairness & Disparity Evaluation Flow</h3>
+      <p>
+        The algorithmic fairness workflow monitors demographic and physiological parity across sensitive feature cohorts (Age and BMI) 
+        using <code>Fairlearn</code>.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart TD
+    FairStart(["Initialize Fairness Audit (src/fairness.py)"]) --> IngestTestData["Load Quarantined Test Dataset (models/test.csv)<br/>Extract True Outcome y_true and Features X"]
+    
+    IngestTestData --> PredictTest["Compute Binary Predictions y_pred using model (threshold=0.5)"]
+    
+    PredictTest --> DefineGroups["Construct Sensitive Feature Groupings:<br/>1. Age Bands: 21-30, 31-45, 46+<br/>2. BMI Categories: Normal (<25), Overweight (25-30), Obese (30+)"]
+    
+    DefineGroups --> SetupMetricFrame["Initialize Fairlearn MetricFrame with Evaluators:<br/>- Accuracy: accuracy_score<br/>- Recall / Sensitivity: true_positive_rate<br/>- False Positive Rate: false_positive_rate<br/>- Selection Rate: selection_rate"]
+    
+    SetupMetricFrame --> ComputeByGroup["Calculate Metrics for each Subgroup cohort<br/>Insert cohort sample sizes (n)"]
+    
+    ComputeByGroup --> ComputeDisparities["Calculate Max-Min Disparity Gap:<br/>Gap = max(subgroup_metric) - min(subgroup_metric)"]
+    
+    ComputeDisparities --> FormatReport["Assemble Fairness Dictionary:<br/>{'Age band': (DataFrame, GapSeries), 'BMI category': (DataFrame, GapSeries)}"]
+    
+    FormatReport --> RenderDashboard["Streamlit Tab 3: Render Subgroup Tables & Disparity Gaps"]
+    RenderDashboard --> FairEnd(["Fairness Audit Completed"])
+        </pre>
+        <div class="diagram-caption">Figure 2.3: Flowchart showing the Fairlearn metric calculation and demographic disparity analysis.</div>
+      </div>
+    </section>
+
+    <!-- 3. UML Diagrams -->
+    <section id="uml-diagrams">
+      <h2>3. Unified Modeling Language (UML) Diagrams</h2>
+
+      <h3>3.1 UML Diagram 1: Comprehensive Class Diagram</h3>
+      <p>
+        The class diagram captures the object-oriented structure, Scikit-Learn pipeline encapsulation, data models, 
+        and functional boundaries of GlucoSense-AI.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+classDiagram
+    direction TB
+
+    class PreprocessConfig {
+        +List~str~ FEATURES
+        +str TARGET
+        +List~str~ ZERO_IS_MISSING
+        +int RANDOM_STATE
+        +Path DATA_PATH
+        +load_data(Path path) DataFrame
+        +split_data(DataFrame df, float test_size) Tuple~DataFrame, DataFrame, Series, Series~
+        +zero_to_nan(DataFrame X) DataFrame
+        +build_pipeline(BaseEstimator model) Pipeline
+    }
+
+    class Pipeline {
+        +List~Tuple~ steps
+        +fit(DataFrame X, Series y) Pipeline
+        +predict(DataFrame X) ndarray
+        +predict_proba(DataFrame X) ndarray
+        +named_steps dict
+    }
+
+    class CalibratedClassifierCV {
+        +BaseEstimator estimator
+        +str method
+        +int cv
+        +fit(DataFrame X, Series y) CalibratedClassifierCV
+        +predict(DataFrame X) ndarray
+        +predict_proba(DataFrame X) ndarray
+    }
+
+    class Uncertainty {
+        +bool uncertain
+        +List~str~ reasons
+        +float confidence
+    }
+
+    class UncertaintyEngine {
+        +dict PLAUSIBLE
+        +assess_uncertainty(float proba, dict row, float low, float high) Uncertainty
+    }
+
+    class ExplainEngine {
+        +make_explainer(CalibratedClassifierCV model, DataFrame X_background, int n_background) Explainer
+        +explain(Explainer explainer, DataFrame X) Explanation
+        +global_importance(Explanation explanation) Series
+        +waterfall_figure(ExplanationRow explanation_row) Figure
+        +summary_plot(Explanation explanation, Path path) void
+    }
+
+    class FairnessEngine {
+        +age_band(Series age) Series
+        +bmi_category(Series bmi) Series
+        +fairness_report(ndarray y_true, ndarray y_pred, DataFrame X) dict
+    }
+
+    class AdviceEngine {
+        +str DISCLAIMER
+        +assess(dict row) List~Tuple~str, str, str~~
+        +suggestions(dict row, float risk) dict
+    }
+
+    class StreamlitApp {
+        +Path ROOT
+        +load() Tuple~CalibratedClassifierCV, DataFrame, DataFrame, Explainer~
+        +main() void
+    }
+
+    class EvaluationMetrics {
+        +classification_metrics(ndarray y_true, ndarray proba, float threshold) dict
+        +reliability_plot(ndarray y_true, ndarray p_before, ndarray p_after, Path path, int bins) void
+    }
+
+    %% Class Relationships
+    PreprocessConfig ..> Pipeline : constructs
+    CalibratedClassifierCV o-- Pipeline : wraps & calibrates
+    StreamlitApp ..> CalibratedClassifierCV : loads & queries
+    StreamlitApp ..> UncertaintyEngine : invokes
+    UncertaintyEngine ..> Uncertainty : instantiates
+    StreamlitApp ..> ExplainEngine : invokes
+    StreamlitApp ..> FairnessEngine : invokes
+    StreamlitApp ..> AdviceEngine : invokes
+    StreamlitApp ..> EvaluationMetrics : reads outputs
+        </pre>
+        <div class="diagram-caption">Figure 3.1: UML Class Diagram illustrating system structure, dependencies, and interfaces.</div>
+      </div>
+
+      <h3>3.2 UML Diagram 2: Sequence Diagram — Interactive Patient Inference</h3>
+      <p>
+        Chronological interaction trace detailing the message exchange between the clinician, web presentation layer, 
+        pipeline scoring, uncertainty evaluation, SHAP explainer, and clinical advice generator.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Clinician as Clinician / End-User
+    participant UI as Streamlit Web App (streamlit_app.py)
+    participant Cache as Resource Cache (@st.cache_resource)
+    participant Pipe as Calibrated Pipeline (model.joblib)
+    participant Unc as Uncertainty Module (src/uncertainty.py)
+    participant SHAP as Explainer Engine (src/explain.py)
+    participant Adv as Advisory Module (src/advice.py)
+
+    Clinician->>UI: Adjusts patient vitals (Glucose=145, BMI=32.4, Age=48...)
+    activate UI
+    
+    UI->>Cache: Request loaded model, train data, and SHAP explainer
+    activate Cache
+    Cache-->>UI: Return (CalibratedClassifierCV, train_df, test_df, explainer)
+    deactivate Cache
+
+    UI->>UI: Construct 1-row DataFrame X[FEATURES]
+    
+    UI->>Pipe: predict_proba(X)
+    activate Pipe
+    Note over Pipe: zero_to_nan -> SimpleImputer(median) -> StandardScaler -> LogisticRegression -> Sigmoid
+    Pipe-->>UI: Return predicted risk probability matrix [[1-p, p]]
+    deactivate Pipe
+
+    UI->>Unc: assess_uncertainty(p, row, low=0.40, high=0.60)
+    activate Unc
+    Note over Unc: Check boundary (0.4-0.6) and check PLAUSIBLE bounds
+    Unc-->>UI: Return Uncertainty(uncertain, reasons, confidence)
+    deactivate Unc
+
+    UI->>SHAP: explain(explainer, X)
+    activate SHAP
+    Note over SHAP: Compute Shapley values against 100-sample background
+    SHAP-->>UI: Return Explanation object
+    deactivate SHAP
+
+    UI->>SHAP: waterfall_figure(explanation[0])
+    activate SHAP
+    SHAP-->>UI: Return matplotlib Figure
+    deactivate SHAP
+
+    UI->>Adv: assess(row)
+    activate Adv
+    Adv-->>UI: Return list of (feature, status, clinical_note)
+    deactivate Adv
+
+    UI->>Adv: suggestions(row, p)
+    activate Adv
+    Adv-->>UI: Return dict(diet, lifestyle, disclaimer)
+    deactivate Adv
+
+    alt If Uncertainty is True
+        UI-->>Clinician: Render Warning Alert with Reasons + Low Confidence
+    else If Uncertainty is False
+        UI-->>Clinician: Render High Confidence Risk Level
+    end
+
+    UI-->>Clinician: Display Waterfall Plot, Biomarker Cards & Diet Recommendations
+    deactivate UI
+        </pre>
+        <div class="diagram-caption">Figure 3.2: UML Sequence Diagram illustrating the interactive clinical inference workflow.</div>
+      </div>
+
+      <h3>3.3 UML Diagram 3: State Machine Diagram — Patient Assessment Lifecycle</h3>
+      <p>
+        Models the operational states of an inference session: from parameter entry and anomaly verification to 
+        Platt scaling, boundary decision, and explanation dispatch.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+stateDiagram-v2
+    [*] --> Standby : Application Initialized
+    
+    Standby --> Ingestion : User Modifies Feature Inputs
+    
+    state Ingestion {
+        [*] --> ParameterCapture
+        ParameterCapture --> RangeCheck
+        RangeCheck --> PhysiologicalAnomaly : Any v not in PLAUSIBLE[f]
+        RangeCheck --> InDistribution : All v within PLAUSIBLE[f]
+    }
+
+    Ingestion --> PipelinedInference : Data Validated & Formatted
+    
+    state PipelinedInference {
+        [*] --> ZeroImputation : Replace 0 with NaN & Medians
+        ZeroImputation --> Standardization : Normalize (z-score)
+        Standardization --> LogitCalculation : Compute Base Logit
+        LogitCalculation --> SigmoidPlattScaling : Map Logit to Calibrated Probability p
+    }
+
+    PipelinedInference --> UncertaintyEvaluation : Probability p Calculated
+    
+    state UncertaintyEvaluation {
+        [*] --> DecisionBoundaryCheck
+        DecisionBoundaryCheck --> BorderlineRisk : 0.40 <= p <= 0.60
+        DecisionBoundaryCheck --> DecisiveRisk : p < 0.40 OR p > 0.60
+    }
+
+    UncertaintyEvaluation --> AlertState : Flagged Borderline OR Anomaly
+    UncertaintyEvaluation --> ConfidentState : Decisive Risk AND InDistribution
+
+    state AlertState {
+        FlagReasons --> RequireClinicalFollowup : Highlight Caution
+    }
+
+    state ConfidentState {
+        HighRisk : Predicted Risk p >= 0.50
+        LowRisk : Predicted Risk p < 0.50
+    }
+
+    AlertState --> ExplainabilityDispatch : Uncertainty Recorded
+    ConfidentState --> ExplainabilityDispatch : Confidence Formatted
+
+    state ExplainabilityDispatch {
+        ComputeShapleyValues --> GenerateWaterfall : Render Red/Blue Bars
+    }
+
+    ExplainabilityDispatch --> AdvisorySynthesis : Explanation Ready
+
+    state AdvisorySynthesis {
+        EvaluateVitals --> GenerateDietPlan : Vitals & Risk Rules
+    }
+
+    AdvisorySynthesis --> RenderingComplete : Dashboard UI Updated
+    RenderingComplete --> Standby : Awaiting Next Input Modification
+        </pre>
+        <div class="diagram-caption">Figure 3.3: UML State Diagram for patient assessment session lifecycle.</div>
+      </div>
+
+      <h3>3.4 UML Diagram 4: Architectural Component & Artifact Coupling Diagram</h3>
+      <p>
+        Represents the physical and logical decoupling of the system subsystems, showing dependencies, 
+        interfaces, and serialized disk artifacts.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart TD
+    subgraph UI_Layer ["Presentation Subsystem (Streamlit)"]
+        UIComp["app/streamlit_app.py<br/>(Smart Health Dashboard)"]
+    end
+
+    subgraph Core_Services ["Application & Decision Logic Subsystems"]
+        UncComp["src/uncertainty.py<br/>(Uncertainty Engine)"]
+        ShapComp["src/explain.py<br/>(Explainability Engine)"]
+        FairComp["src/fairness.py<br/>(Fairness Auditor)"]
+        AdvComp["src/advice.py<br/>(Advisory Engine)"]
+    end
+
+    subgraph ML_Pipeline ["Machine Learning Core Subsystem"]
+        PreprocComp["src/preprocess.py<br/>(Data Pipeline)"]
+        TrainComp["src/train.py<br/>(CV Benchmarking)"]
+        CalibComp["src/calibrate.py<br/>(Sigmoid Calibrator)"]
+        EvalComp["src/evaluate.py<br/>(Metrics Evaluator)"]
+    end
+
+    subgraph Data_Artifacts ["Persistent Artifact Storage"]
+        RawData[("data/diabetes.csv")]
+        ModelJoblib[("models/model.joblib")]
+        TrainCSV[("models/train.csv")]
+        TestCSV[("models/test.csv")]
+        MetricsJSON[("reports/metrics.json")]
+        ReliabPlot[("reports/reliability.png")]
+        CVTable[("reports/cv_results.csv")]
+    end
+
+    %% Wiring
+    RawData --> PreprocComp
+    PreprocComp --> TrainComp
+    TrainComp --> CalibComp
+    CalibComp --> EvalComp
+    
+    TrainComp -.-> ModelJoblib
+    TrainComp -.-> TrainCSV
+    TrainComp -.-> TestCSV
+    TrainComp -.-> CVTable
+    EvalComp -.-> MetricsJSON
+    CalibComp -.-> ReliabPlot
+
+    UIComp --> ModelJoblib
+    UIComp --> TrainCSV
+    UIComp --> TestCSV
+    UIComp --> MetricsJSON
+
+    UIComp --> UncComp
+    UIComp --> ShapComp
+    UIComp --> FairComp
+    UIComp --> AdvComp
+        </pre>
+        <div class="diagram-caption">Figure 3.4: UML Component Diagram showcasing subsystem interfaces and persistent storage coupling.</div>
+      </div>
+    </section>
+
+    <!-- 4. Data Flow Diagrams -->
+    <section id="dfd-diagrams">
+      <h2>4. Data Flow Diagrams (DFD)</h2>
+
+      <h3>4.1 DFD Level 0: Context Diagram</h3>
+      <p>
+        The Level-0 Context Diagram establishes the operational system boundaries, external interacting agents, 
+        and primary incoming/outgoing data streams.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart LR
+    Clinician["Clinician / Healthcare Provider"]
+    DatasetSource["Raw Clinical Repository<br/>(Pima Indians Diabetes)"]
+    System[["0.0<br/>GlucoSense-AI Decision Support System"]]
+    ReportsStore[("FileSystem Storage<br/>(models/ & reports/)")]
+    Auditor["ML Auditor / Bio-statistician"]
+
+    DatasetSource -->|"Raw CSV Records (768 rows)"| System
+    Clinician -->|"Patient Vitals (Glucose, BP, BMI, Age...)"| System
+
+    System -->|"Calibrated Risk Score & Confidence Index"| Clinician
+    System -->|"Local SHAP Waterfall Attribution Plot"| Clinician
+    System -->|"Rule-based Vitals Triage & Diet Suggestions"| Clinician
+
+    System -->|"Serialized Model Pipeline (model.joblib)"| ReportsStore
+    System -->|"Benchmark Metrics & Reliability Plots"| ReportsStore
+
+    System -->|"Subgroup Parity & Fairness Gaps (Fairlearn)"| Auditor
+    System -->|"Cross-Validation Performance Tables"| Auditor
+        </pre>
+        <div class="diagram-caption">Figure 4.1: DFD Level 0 Context Diagram showing external entities and data boundaries.</div>
+      </div>
+
+      <h3>4.2 DFD Level 1: Subsystem Decomposition Diagram</h3>
+      <p>
+        Decomposes the system into 8 functional sub-processes, 4 persistent data stores, and primary information channels.
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart TD
+    %% External Entities
+    User["Clinician / Healthcare Provider"]
+    Auditor["Auditor / Bio-statistician"]
+    
+    %% Data Stores
+    D1[("D1: Raw Dataset<br/>(data/diabetes.csv)")]
+    D2[("D2: Preprocessed Splits<br/>(train.csv / test.csv)")]
+    D3[("D3: Serialized Model<br/>(models/model.joblib)")]
+    D4[("D4: Performance & Audits<br/>(metrics.json, cv_results.csv)")]
+
+    %% Processes
+    P1["1.0<br/>Ingestion & Leakage-Free Splitting"]
+    P2["2.0<br/>Stratified CV Model Benchmarking"]
+    P3["3.0<br/>Post-hoc Platt Calibration"]
+    P4["4.0<br/>Real-Time Pipeline Scoring"]
+    P5["5.0<br/>Uncertainty & Boundary Triage"]
+    P6["6.0<br/>Local & Global Explainability (SHAP)"]
+    P7["7.0<br/>Subgroup Fairness Auditing"]
+    P8["8.0<br/>Clinical Assessment & Advice Engine"]
+
+    %% Offline Training Flows
+    D1 -->|"Raw tabular data"| P1
+    P1 -->|"Stratified 80% train split (614 rows)"| D2
+    P1 -->|"Quarantined 20% test split (154 rows)"| D2
+
+    D2 -->|"Train folds"| P2
+    P2 -->|"Cross-validation metrics across 6 models"| D4
+    P2 -->|"Best candidate model"| P3
+    D2 -->|"Train folds for out-of-fold calibration"| P3
+    P3 -->|"Calibrated model pipeline"| D3
+    D2 -->|"Quarantined test split"| P3
+    P3 -->|"Reliability curves & test metrics"| D4
+
+    %% Real-time Inference Flows
+    User -->|"Patient feature vector"| P4
+    D3 -->|"Trained CalibratedClassifierCV"| P4
+    P4 -->|"Calibrated probability (p)"| P5
+    User -->|"Raw feature dictionary"| P5
+    
+    P5 -->|"Uncertainty status & confidence score"| User
+    
+    P4 -->|"Patient feature DataFrame"| P6
+    D2 -->|"Background train sample (n=100)"| P6
+    D3 -->|"Model predict_proba function"| P6
+    P6 -->|"SHAP values & waterfall plot"| User
+
+    D2 -->|"Test dataset with true labels"| P7
+    D3 -->|"Model predictions on test set"| P7
+    P7 -->|"Fairlearn demographic parity & recall gaps"| Auditor
+
+    User -->|"Patient feature dictionary"| P8
+    P4 -->|"Risk probability (p)"| P8
+    P8 -->|"Tailored diet and lifestyle guidance"| User
+        </pre>
+        <div class="diagram-caption">Figure 4.2: DFD Level 1 Subsystem Decomposition Diagram.</div>
+      </div>
+
+      <h3>4.3 DFD Level 2: Detailed Process Explosion Diagram (Scoring & Guardrails)</h3>
+      <p>
+        Detailed explosion of Process 4.0 (Pipelined Scoring), Process 5.0 (Uncertainty Guardrail), 
+        Process 6.0 (SHAP Attribution), and Process 8.0 (Clinical Advice).
+      </p>
+
+      <div class="diagram-card">
+        <pre class="mermaid">
+flowchart TD
+    %% Inputs
+    InRow["Patient Feature Vector [x1...x8]"]
+    ModelStore[("D3: models/model.joblib")]
+    BgStore[("D2: models/train.csv (Background Sample)")]
+
+    %% Sub-processes
+    subgraph P4_Details ["4.0 Pipelined Scoring Engine"]
+        P4_1["4.1 Zero-to-NaN Replacement<br/>(Glucose, BP, Skin, Insulin, BMI)"]
+        P4_2["4.2 SimpleImputer<br/>(Median imputation from train set)"]
+        P4_3["4.3 StandardScaler<br/>(Normalize features z = (x - mu) / sigma)"]
+        P4_4["4.4 Logistic Regression Logit Calculation<br/>z = w^T x + b"]
+        P4_5["4.5 Sigmoid Platt Calibrator Mapping<br/>p = 1 / (1 + exp(A*z + B))"]
+    end
+
+    subgraph P5_Details ["5.0 Multi-Criteria Uncertainty Guardrail"]
+        P5_1["5.1 Decision Boundary Proximity Check<br/>(0.40 <= p <= 0.60)"]
+        P5_2["5.2 Physiological Plausibility Range Audit<br/>(Checks against PLAUSIBLE dictionary)"]
+        P5_3["5.3 Confidence Score Calculation<br/>confidence = |p - 0.5| * 2"]
+    end
+
+    subgraph P6_Details ["6.0 SHAP Attribution Engine"]
+        P6_1["6.1 Background Sampling (100 rows)"]
+        P6_2["6.2 Model-Agnostic Kernel/Permutation Explainer"]
+        P6_3["6.3 Waterfall Plot Generation"]
+    end
+
+    subgraph P8_Details ["8.0 Clinical Decision & Advisory Engine"]
+        P8_1["8.1 Vitals Threshold Evaluation<br/>(Fasting Glucose, Diastolic BP, BMI, Age)"]
+        P8_2["8.2 Risk-Stratified Lifestyle Synthesis"]
+        P8_3["8.3 Non-SaMD Disclaimer Attachment"]
+    end
+
+    %% Wiring
+    InRow --> P4_1
+    P4_1 --> P4_2 --> P4_3 --> P4_4 --> P4_5
+    ModelStore --> P4_4
+    ModelStore --> P4_5
+
+    P4_5 -->|"Calibrated p"| P5_1
+    InRow --> P5_2
+    P5_1 --> P5_3
+    P5_2 --> P5_3
+
+    InRow --> P6_2
+    P4_5 --> P6_2
+    BgStore --> P6_1 --> P6_2 --> P6_3
+
+    InRow --> P8_1
+    P4_5 --> P8_2
+    P8_1 --> P8_2 --> P8_3
+
+    %% Outputs
+    P5_3 --> OutUnc["Uncertainty Status, Reasons & Confidence"]
+    P6_3 --> OutShap["Visual SHAP Attribution Plot"]
+    P8_3 --> OutAdv["Rule-based Clinical Guidance"]
+        </pre>
+        <div class="diagram-caption">Figure 4.3: DFD Level 2 Detailed Process Explosion Diagram for Real-Time Scoring and Safety Guardrails.</div>
+      </div>
+    </section>
+
+    <!-- 5. Data Dictionary & Mathematical Formulations -->
+    <section id="data-dictionary">
+      <h2>5. Data Dictionary & Mathematical Formulations</h2>
+
+      <h3>5.1 Patient Input Features & Physiological Plausibility Boundaries</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Feature Name</th>
+            <th>Clinical Definition</th>
+            <th>Data Type</th>
+            <th>Units</th>
+            <th>UI Default (Range)</th>
+            <th>Plausible Range (PLAUSIBLE)</th>
+            <th>Zero Semantics</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Pregnancies</code></td>
+            <td>Number of times pregnant</td>
+            <td>Integer</td>
+            <td>Count</td>
+            <td>2 (0–20)</td>
+            <td>[0, 20]</td>
+            <td>Valid physical zero</td>
+          </tr>
+          <tr>
+            <td><code>Glucose</code></td>
+            <td>Plasma glucose concentration (2h OGTT)</td>
+            <td>Integer</td>
+            <td>mg/dL</td>
+            <td>120 (0–300)</td>
+            <td>[40, 300]</td>
+            <td><strong>Missing value</strong> &rarr; Imputed</td>
+          </tr>
+          <tr>
+            <td><code>BloodPressure</code></td>
+            <td>Diastolic blood pressure</td>
+            <td>Integer</td>
+            <td>mm Hg</td>
+            <td>70 (0–140)</td>
+            <td>[30, 140]</td>
+            <td><strong>Missing value</strong> &rarr; Imputed</td>
+          </tr>
+          <tr>
+            <td><code>SkinThickness</code></td>
+            <td>Triceps skin fold thickness</td>
+            <td>Integer</td>
+            <td>mm</td>
+            <td>20 (0–100)</td>
+            <td>[5, 100]</td>
+            <td><strong>Missing value</strong> &rarr; Imputed</td>
+          </tr>
+          <tr>
+            <td><code>Insulin</code></td>
+            <td>2-Hour serum insulin</td>
+            <td>Integer</td>
+            <td>&micro;U/mL</td>
+            <td>0 (0–900)</td>
+            <td>[10, 900]</td>
+            <td><strong>Missing value</strong> &rarr; Imputed</td>
+          </tr>
+          <tr>
+            <td><code>BMI</code></td>
+            <td>Body mass index (weight/height<sup>2</sup>)</td>
+            <td>Float</td>
+            <td>kg/m<sup>2</sup></td>
+            <td>28.0 (0.0–70.0)</td>
+            <td>[12.0, 70.0]</td>
+            <td><strong>Missing value</strong> &rarr; Imputed</td>
+          </tr>
+          <tr>
+            <td><code>DiabetesPedigreeFunction</code></td>
+            <td>Diabetes genetic pedigree risk score</td>
+            <td>Float</td>
+            <td>Score</td>
+            <td>0.40 (0.0–2.5)</td>
+            <td>[0.05, 2.50]</td>
+            <td>Valid non-zero decimal</td>
+          </tr>
+          <tr>
+            <td><code>Age</code></td>
+            <td>Patient age in years</td>
+            <td>Integer</td>
+            <td>Years</td>
+            <td>35 (18–100)</td>
+            <td>[18, 100]</td>
+            <td>Valid integer</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>5.2 Mathematical Formulations</h3>
+      
+      <p><strong>1. Platt Sigmoid Probability Calibration:</strong></p>
+      <div class="formula-box">
+        P(Y = 1 | x) = 1 / [1 + exp(A &middot; f(x) + B)]
+      </div>
+      <p>Where <em>f(x)</em> represents the uncalibrated logit or decision score, and parameters <em>A</em> and <em>B</em> are optimized via out-of-fold maximum likelihood estimation inside <code>CalibratedClassifierCV(cv=5)</code>.</p>
+
+      <p><strong>2. Brier Score Loss (Calibration Goodness-of-Fit):</strong></p>
+      <div class="formula-box">
+        Brier = (1 / N) &sum;<sub>i=1..N</sub> (p<sub>i</sub> - y<sub>i</sub>)<sup>2</sup>
+      </div>
+      <p>Measures the mean squared error of predicted probabilities versus true binary outcomes (y &isin; {0, 1}).</p>
+
+      <p><strong>3. Epistemic Confidence Metric:</strong></p>
+      <div class="formula-box">
+        Confidence = 2 &middot; |p - 0.5| &isin; [0, 1]
+      </div>
+      <p>Represents normalized distance from the maximum-uncertainty decision boundary (p = 0.50). When 0.40 &le; p &le; 0.60, Confidence &le; 0.20, triggering an uncertainty alert.</p>
+
+      <p><strong>4. Additive Feature Attribution (SHAP):</strong></p>
+      <div class="formula-box">
+        f(x) = &phi;<sub>0</sub> + &sum;<sub>j=1..M</sub> &phi;<sub>j</sub>(x)
+      </div>
+      <p>Where &phi;<sub>0</sub> = E[f(X)] is the base expected value across the training background sample, and &phi;<sub>j</sub>(x) is the local Shapley attribution of feature <em>j</em>.</p>
+    </section>
+
+    <!-- 6. Verification Traceability Matrix -->
+    <section id="verification">
+      <h2>6. Verification Traceability Matrix (VTM)</h2>
+      <p>
+        Every architectural guarantee and safety mechanism in GlucoSense-AI is covered by automated unit and integration tests 
+        implemented in <code>tests/test_pipeline.py</code>:
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Requirement ID</th>
+            <th>Architectural Requirement</th>
+            <th>Verification Test Function</th>
+            <th>Test Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>REQ-01</strong></td>
+            <td>Dataset shape (768 rows, 9 cols) & binary target outcome {0, 1}</td>
+            <td><code>test_dataset_shape</code></td>
+            <td><strong style="color: var(--success);">PASSED</strong></td>
+          </tr>
+          <tr>
+            <td><strong>REQ-02</strong></td>
+            <td>Leakage-free stratified train/test split (80% train / 20% test)</td>
+            <td><code>test_split_is_stratified_and_disjoint</code></td>
+            <td><strong style="color: var(--success);">PASSED</strong></td>
+          </tr>
+          <tr>
+            <td><strong>REQ-03</strong></td>
+            <td>SimpleImputer median parameters fit exclusively on training folds</td>
+            <td><code>test_no_leakage_imputer_uses_train_only</code></td>
+            <td><strong style="color: var(--success);">PASSED</strong></td>
+          </tr>
+          <tr>
+            <td><strong>REQ-04</strong></td>
+            <td>Zeros in biomarker columns accurately replaced with np.nan</td>
+            <td><code>test_zero_treated_as_missing</code></td>
+            <td><strong style="color: var(--success);">PASSED</strong></td>
+          </tr>
+          <tr>
+            <td><strong>REQ-05</strong></td>
+            <td>Sigmoid calibration preserves or improves test Brier score</td>
+            <td><code>test_calibration_does_not_hurt_brier</code></td>
+            <td><strong style="color: var(--success);">PASSED</strong></td>
+          </tr>
+          <tr>
+            <td><strong>REQ-06</strong></td>
+            <td>Boundary uncertainty (0.4-0.6) and OOD ranges flagged</td>
+            <td><code>test_uncertainty_flags_borderline_and_out_of_range</code></td>
+            <td><strong style="color: var(--success);">PASSED</strong></td>
+          </tr>
+          <tr>
+            <td><strong>REQ-07</strong></td>
+            <td>Fairlearn evaluates Age and BMI cohorts without runtime failure</td>
+            <td><code>test_fairness_groups_and_report</code></td>
+            <td><strong style="color: var(--success);">PASSED</strong></td>
+          </tr>
+          <tr>
+            <td><strong>REQ-08</strong></td>
+            <td>Clinical advice engine flags hypertensive and prediabetic inputs</td>
+            <td><code>test_advice</code></td>
+            <td><strong style="color: var(--success);">PASSED</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 7. Conclusion & Checklist -->
+    <section id="checklist">
+      <h2>7. Assignment Submission Checklist & Sign-Off</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Assignment Deliverable Component</th>
+            <th>Diagram Type</th>
+            <th>Section Reference</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Process Flowchart 1: Offline Training & Calibration</td>
+            <td>Flowchart</td>
+            <td>Section 2.1 (Figure 2.1)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>Process Flowchart 2: Real-Time Patient Scoring & Guardrails</td>
+            <td>Flowchart</td>
+            <td>Section 2.2 (Figure 2.2)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>Process Flowchart 3: Subgroup Fairness Logic</td>
+            <td>Flowchart</td>
+            <td>Section 2.3 (Figure 2.3)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>UML Diagram 1: Comprehensive Class Diagram</td>
+            <td>UML Structural</td>
+            <td>Section 3.1 (Figure 3.1)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>UML Diagram 2: Sequence Diagram (Inference)</td>
+            <td>UML Behavioral</td>
+            <td>Section 3.2 (Figure 3.2)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>UML Diagram 3: State Machine Diagram</td>
+            <td>UML Behavioral</td>
+            <td>Section 3.3 (Figure 3.3)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>UML Diagram 4: Component & Artifact Coupling Diagram</td>
+            <td>UML Structural</td>
+            <td>Section 3.4 (Figure 3.4)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>DFD Level 0: System Context Diagram</td>
+            <td>Data Flow Diagram</td>
+            <td>Section 4.1 (Figure 4.1)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>DFD Level 1: Subsystem Decomposition Diagram</td>
+            <td>Data Flow Diagram</td>
+            <td>Section 4.2 (Figure 4.2)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>DFD Level 2: Detailed Process Explosion Diagram</td>
+            <td>Data Flow Diagram</td>
+            <td>Section 4.3 (Figure 4.3)</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>Data Dictionary & Plausibility Table</td>
+            <td>Tabular Spec</td>
+            <td>Section 5.1</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+          <tr>
+            <td>Verification Traceability Matrix (VTM)</td>
+            <td>Test Matrix</td>
+            <td>Section 6.0</td>
+            <td><strong style="color: var(--success);">Complete</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+  </div>
+</body>
+</html>
